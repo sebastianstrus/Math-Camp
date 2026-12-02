@@ -1,0 +1,1 @@
+matek,szorzótábla,törtek,gyerek,összeadás,kivonás,osztás,szorzás,számolás,iskola,játék,házi,óra

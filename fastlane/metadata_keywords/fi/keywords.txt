@@ -1,0 +1,1 @@
+matematiikka,matikka,kertotaulu,murtoluvut,lapset,yhteenlasku,vähennyslasku,jakolasku,kertolasku

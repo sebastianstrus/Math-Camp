@@ -1,0 +1,1 @@
+Correções de erros e suporte para mais idiomas.

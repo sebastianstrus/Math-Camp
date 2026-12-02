@@ -1,0 +1,174 @@
+default_platform(:ios)
+platform :ios do
+  lane :inspect do
+    app_store_connect_api_key(
+      key_id: "XG5J3WW672",
+      issuer_id: "77eb975d-921e-4513-a864-90e604970525",
+      key_filepath: File.expand_path("~/.appstoreconnect/private_keys/AuthKey_XG5J3WW672.p8")
+    )
+    app = Spaceship::ConnectAPI::App.get(app_id: "6824310053")
+    UI.message("BUNDLE=#{app.bundle_id} PRIMARY=#{app.primary_locale}")
+    info = app.fetch_edit_app_info
+    UI.message("EDIT_INFO=#{info&.id} state=#{info&.state rescue nil}")
+    (info || app.fetch_live_app_info).get_app_info_localizations.each do |l|
+      UI.message("LOC|#{l.locale}|#{l.name}|#{l.subtitle}")
+    end
+  end
+end
+
+platform :ios do
+  lane :upload_keywords do
+    app_store_connect_api_key(key_id: "XG5J3WW672", issuer_id: "77eb975d-921e-4513-a864-90e604970525", key_filepath: File.expand_path("~/.appstoreconnect/private_keys/AuthKey_XG5J3WW672.p8"))
+    deliver(app_identifier: "com.sebastianstrus.mathcamp", app_version: "1.0.5", metadata_path: "fastlane/metadata_keywords", skip_binary_upload: true, skip_screenshots: true, skip_app_version_update: true, submit_for_review: false, run_precheck_before_submit: false, force: true)
+  end
+
+  lane :upload_names do
+    app_store_connect_api_key(key_id: "XG5J3WW672", issuer_id: "77eb975d-921e-4513-a864-90e604970525", key_filepath: File.expand_path("~/.appstoreconnect/private_keys/AuthKey_XG5J3WW672.p8"))
+    deliver(
+      app_identifier: "com.sebastianstrus.mathcamp",
+      app_version: "1.0.5",
+      metadata_path: "fastlane/metadata",
+      skip_binary_upload: true,
+      skip_screenshots: true,
+      skip_app_version_update: true,
+      submit_for_review: false,
+      run_precheck_before_submit: false,
+      force: true
+    )
+  end
+end
+
+platform :ios do
+  lane :dump_version do
+    app_store_connect_api_key(key_id: "XG5J3WW672", issuer_id: "77eb975d-921e-4513-a864-90e604970525",
+      key_filepath: File.expand_path("~/.appstoreconnect/private_keys/AuthKey_XG5J3WW672.p8"))
+    app = Spaceship::ConnectAPI::App.get(app_id: "6824310053")
+    v = app.get_edit_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS)
+    UI.message("VERSION=#{v.version_string}")
+    require "fileutils"
+    v.get_app_store_version_localizations.each do |l|
+      d = File.expand_path("../current/#{l.locale}", __dir__)
+      FileUtils.mkdir_p(d)
+      { "description" => l.description, "keywords" => l.keywords, "promotional_text" => l.promotional_text,
+        "whats_new" => l.whats_new, "marketing_url" => l.marketing_url, "support_url" => l.support_url }.each { |k, val| File.write("#{d}/#{k}.txt", val.to_s) }
+    end
+  end
+end
+
+platform :ios do
+  lane :verify do
+    app_store_connect_api_key(key_id: "XG5J3WW672", issuer_id: "77eb975d-921e-4513-a864-90e604970525",
+      key_filepath: File.expand_path("~/.appstoreconnect/private_keys/AuthKey_XG5J3WW672.p8"))
+    app = Spaceship::ConnectAPI::App.get(app_id: "6824310053")
+    md = File.expand_path("../fastlane/metadata", __dir__)
+    rd = ->(loc, f) { p = "#{md}/#{loc}/#{f}.txt"; File.exist?(p) ? File.read(p).strip : nil }
+    errs = []; n_info = 0; n_ver = 0
+    app.fetch_edit_app_info.get_app_info_localizations.each do |l|
+      n_info += 1
+      errs << "#{l.locale} name='#{l.name}'" if rd.(l.locale, "name") && rd.(l.locale, "name") != l.name
+      errs << "#{l.locale} subtitle='#{l.subtitle}'" if rd.(l.locale, "subtitle") && rd.(l.locale, "subtitle") != l.subtitle
+      errs << "#{l.locale} empty name/subtitle" if l.name.to_s.empty? || l.subtitle.to_s.empty?
+    end
+    v = app.get_edit_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS)
+    v.get_app_store_version_localizations.each do |l|
+      n_ver += 1
+      { "description" => l.description, "keywords" => l.keywords, "promotional_text" => l.promotional_text,
+        "release_notes" => l.whats_new, "support_url" => l.support_url }.each do |f, val|
+        exp = rd.(l.locale, f)
+        errs << "#{l.locale} #{f} mismatch" if exp && exp != val.to_s.strip
+        errs << "#{l.locale} #{f} empty" if val.to_s.strip.empty?
+      end
+      errs << "#{l.locale} still lists languages" if l.description.to_s.include?("Svenska")
+    end
+    UI.message("RESULT info_locales=#{n_info} version_locales=#{n_ver} errors=#{errs.size}")
+    errs.each { |e| UI.message("ERR #{e}") }
+  end
+end
+
+platform :ios do
+  lane :list_shots do
+    app_store_connect_api_key(key_id: "XG5J3WW672", issuer_id: "77eb975d-921e-4513-a864-90e604970525",
+      key_filepath: File.expand_path("~/.appstoreconnect/private_keys/AuthKey_XG5J3WW672.p8"))
+    app = Spaceship::ConnectAPI::App.get(app_id: "6824310053")
+    v = app.get_edit_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS)
+    v.get_app_store_version_localizations.sort_by(&:locale).each do |l|
+      sets = l.get_app_screenshot_sets
+      desc = sets.map { |s| shots = s.app_screenshots || []; dims = shots.map { |x| "#{x.image_asset&.dig('width')}x#{x.image_asset&.dig('height')}" }.uniq; "#{s.screenshot_display_type}:#{shots.size}#{dims}" }
+      UI.message("SHOTS|#{l.locale}|#{desc.join(' ')}")
+    end
+  end
+end
+
+platform :ios do
+  lane :download_shots do
+    require "open-uri"
+    app_store_connect_api_key(key_id: "XG5J3WW672", issuer_id: "77eb975d-921e-4513-a864-90e604970525",
+      key_filepath: File.expand_path("~/.appstoreconnect/private_keys/AuthKey_XG5J3WW672.p8"))
+    app = Spaceship::ConnectAPI::App.get(app_id: "6824310053")
+    v = app.get_edit_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS)
+    base = File.expand_path("../screenshots_current", __dir__)
+    v.get_app_store_version_localizations.each do |l|
+      l.get_app_screenshot_sets.each do |s|
+        (s.app_screenshots || []).each_with_index do |sh, i|
+          a = sh.image_asset
+          url = a["templateUrl"].sub("{w}", a["width"].to_s).sub("{h}", a["height"].to_s).sub("{f}", "png")
+          dir = "#{base}/#{l.locale}"; FileUtils.mkdir_p(dir)
+          File.binwrite("#{dir}/#{s.screenshot_display_type}_#{i + 1}.png", URI.open(url).read)
+        end
+      end
+    end
+  end
+end
+
+platform :ios do
+  lane :upload_screenshots do
+    app_store_connect_api_key(key_id: "XG5J3WW672", issuer_id: "77eb975d-921e-4513-a864-90e604970525",
+      key_filepath: File.expand_path("~/.appstoreconnect/private_keys/AuthKey_XG5J3WW672.p8"))
+    deliver(app_identifier: "com.sebastianstrus.mathcamp", app_version: "1.0.5",
+      screenshots_path: "fastlane/screenshots", skip_metadata: true, skip_binary_upload: true,
+      skip_app_version_update: true, overwrite_screenshots: false, submit_for_review: false,
+      run_precheck_before_submit: false, force: true)
+  end
+end
+
+platform :ios do
+  # Replaces the screenshots of the locales found in `path` only.
+  lane :replace_screenshots do |options|
+    app_store_connect_api_key(key_id: "XG5J3WW672", issuer_id: "77eb975d-921e-4513-a864-90e604970525",
+      key_filepath: File.expand_path("~/.appstoreconnect/private_keys/AuthKey_XG5J3WW672.p8"))
+    deliver(app_identifier: "com.sebastianstrus.mathcamp", app_version: "1.0.5",
+      screenshots_path: options[:path], skip_metadata: true, skip_binary_upload: true,
+      skip_app_version_update: true, overwrite_screenshots: true, submit_for_review: false,
+      run_precheck_before_submit: false, force: true)
+  end
+end
+
+platform :ios do
+  # Adds the screenshots found in `path` without touching existing ones.
+  lane :add_screenshots do |options|
+    app_store_connect_api_key(key_id: "XG5J3WW672", issuer_id: "77eb975d-921e-4513-a864-90e604970525",
+      key_filepath: File.expand_path("~/.appstoreconnect/private_keys/AuthKey_XG5J3WW672.p8"))
+    deliver(app_identifier: "com.sebastianstrus.mathcamp", app_version: "1.0.5",
+      screenshots_path: options[:path], skip_metadata: true, skip_binary_upload: true,
+      skip_app_version_update: true, overwrite_screenshots: false, submit_for_review: false,
+      run_precheck_before_submit: false, force: true)
+  end
+end
+
+platform :ios do
+  # Runs a Ruby script with fastlane's gems loaded (Spaceship etc.): fastlane run_script path:...
+  lane :run_script do |options|
+    load(File.expand_path(options[:path]))
+  end
+end
+
+platform :ios do
+  # Uploads only the text files found in `path` (e.g. release_notes.txt per locale).
+  lane :upload_texts do |options|
+    app_store_connect_api_key(key_id: "XG5J3WW672", issuer_id: "77eb975d-921e-4513-a864-90e604970525",
+      key_filepath: File.expand_path("~/.appstoreconnect/private_keys/AuthKey_XG5J3WW672.p8"))
+    deliver(app_identifier: "com.sebastianstrus.mathcamp", app_version: "1.0.5",
+      metadata_path: options[:path], skip_screenshots: true, skip_binary_upload: true,
+      skip_app_version_update: true, submit_for_review: false, run_precheck_before_submit: false, force: true)
+  end
+end

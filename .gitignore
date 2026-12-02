@@ -1,0 +1,83 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Xcode user data (per-developer, never shared)
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Xcode build output
+build/
+DerivedData/
+Build/
+Products/
+*.xcarchive
+
+# Xcode logs and local state
+*.xcresult
+timeline.xctimeline
+playground.xcworkspace
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Packages/
+
+# CocoaPods / Carthage
+Pods/
+Carthage/Build/
+
+# fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output
+
+# Secrets and local config
+*.env
+.env*
+Secrets.xcconfig
+*.p12
+*.mobileprovision
+
+# Editors
+.idea/
+.vscode/
+*.swp
+*~
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# fastlane: generated files and links to local-only screenshot copies
+fastlane/report.xml
+fastlane/screenshot_samples_*.jpg
+fastlane/screenshots/en-AU/
+fastlane/screenshots/en-CA/
+fastlane/screenshots/en-GB/
+fastlane/screenshots/fr-CA/
+
+# Working files from the App Store metadata / screenshot work
+/screenshots_current/
+/current/
+/preview/
+/translations/
+/translations.tsv
+/translations.tsv.existing
+/build.rb
+/kw.rb
+/upload*.log
+
+# Screenshots live on App Store Connect; regenerate with fastlane/capture_screenshots.sh
+fastlane/screenshots/
